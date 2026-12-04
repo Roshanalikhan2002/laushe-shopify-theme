@@ -332,6 +332,22 @@
         box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blush-crimson);
         transform: scale(1.1);
     }
+    .swatch-node.sold-out {
+        opacity: 0.45;
+        cursor: not-allowed;
+        position: relative;
+    }
+    .swatch-node.sold-out::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: linear-gradient(135deg, transparent 42%, #fff 46%, #fff 54%, transparent 58%);
+    }
+    .m-atc:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
 
     /* Desktop Sticky Bar Removed */
     .sticky-footer { display: none; }
@@ -779,11 +795,20 @@
             <div class="swatch-header">Color: <span id="colorName" style="font-weight: 500;">Select Shade</span></div>
             <div class="swatch-list">
                 {% for variant in product.variants %}
-                    <div class="swatch-node" 
-                         style="background: {{ variant.metafields.custom.color_hex | default: '#ccc' }};"
+                    {% case variant.title %}
+                        {% when 'Petal' %}{% assign swatch_hex = '#c83233' %}
+                        {% when 'Pink' %}{% assign swatch_hex = '#ff7b94' %}
+                        {% when 'Red' %}{% assign swatch_hex = '#e16951' %}
+                        {% else %}{% assign swatch_hex = variant.metafields.custom.color_hex | default: '#ccc' %}
+                    {% endcase %}
+                    <div class="swatch-node{% unless variant.available %} sold-out{% endunless %}"
+                         style="background: {{ swatch_hex }};"
+                         role="button"
+                         tabindex="0"
+                         aria-label="{{ variant.title }}{% unless variant.available %} (sold out){% endunless %}"
                          data-variant-id="{{ variant.id }}"
-                         data-variant-name="{{ variant.title }}"
-                         data-variant-img="{{ variant.image | img_url: 'master' }}">
+                         data-variant-name="{{ variant.title | escape }}"
+                         data-available="{{ variant.available }}">
                     </div>
                 {% endfor %}
             </div>
@@ -796,7 +821,7 @@
                     <span id="qtyVal">1</span>
                     <button onclick="changeQty(1)">+</button>
                 </div>
-                <button class="m-atc" onclick="addToCart()">Add to cart <span style="font-size: 18px;">→</span></button>
+                <button id="atcButton" class="m-atc" type="button" onclick="addToCart()">Add to cart <span style="font-size: 18px;">→</span></button>
                 {% else %}
                 <button class="m-atc" type="button" disabled aria-disabled="true">{{ settings.sold_out_button_label | default: 'Sold Out' }}</button>
                 {% endunless %}
@@ -956,15 +981,22 @@
         'ing': 'Hero Ingredients:\nHyaluronic Acid – Helps maintain skin hydration\nVitamin E – Antioxidant protection\nRose Extract – Helps refresh and soften skin\nGlycerin – Supports skin moisture balance'
     };
 
-    // Pull real variant IDs from Shopify
+    // Pull real variant IDs and availability from Shopify
     const allVariants = {
         {% for variant in product.variants %}
-            "{{ variant.title }}": {{ variant.id }},
+            {{ variant.title | json }}: {{ variant.id }},
         {% endfor %}
     };
 
-    // Use the first variant ID from Shopify as a default
-    let selectedVariantId = {{ product.variants[0].id | default: 0 }};
+    const variantAvailability = {
+        {% for variant in product.variants %}
+            {{ variant.title | json }}: {{ variant.available | json }},
+        {% endfor %}
+    };
+
+    let selectedVariantTitle = '';
+    let selectedVariantId = 0;
+    let selectedVariantAvailable = false;
 
     // 1. Tab Logic
     document.querySelectorAll('.tab-node').forEach(btn => {
@@ -977,45 +1009,72 @@
 
     // 2. Swatch & Image Logic
     const variantImages = {
-        'Liquid Blush': [
+        'Petal': [
             "{{ 'liquid-blush-petal-1-texture.jpg' | asset_url }}",
             "{{ 'liquid-blush-petal-1.jpg' | asset_url }}"
         ],
-        'Soft Liquid Blush': [
+        'Pink': [
             "{{ 'soft-bloom-liquid-blush-2.jpg' | asset_url }}",
             "{{ 'soft-petal-blush-2-texture.jpg' | asset_url }}"
         ],
-        'Petal Nude': [
+        'Red': [
             "{{ 'petal-nude-variant-3.jpg' | asset_url }}",
             "{{ 'petal-nude-variant-texture-3.jpg' | asset_url }}"
         ]
     };
 
-    function updateProductUI(colorName) {
-        const images = variantImages[colorName] || variantImages['Liquid Blush'];
-        
-        // Update the selected variant ID based on the color name
-        if (allVariants[colorName]) {
-            selectedVariantId = allVariants[colorName];
-            console.log("Selected Variant ID updated to:", selectedVariantId);
+    function updateAtcButton() {
+        const atcBtn = document.getElementById('atcButton');
+        if (!atcBtn) return;
+
+        if (selectedVariantAvailable) {
+            atcBtn.disabled = false;
+            atcBtn.removeAttribute('aria-disabled');
+            atcBtn.innerHTML = 'Add to cart <span style="font-size: 18px;">→</span>';
+        } else {
+            atcBtn.disabled = true;
+            atcBtn.setAttribute('aria-disabled', 'true');
+            atcBtn.textContent = 'Sold out';
         }
+    }
+
+    function updateProductUI(variantTitle) {
+        if (!allVariants[variantTitle]) return;
+
+        selectedVariantTitle = variantTitle;
+        selectedVariantId = allVariants[variantTitle];
+        selectedVariantAvailable = !!variantAvailability[variantTitle];
+
+        const images = variantImages[variantTitle] || Object.values(variantImages)[0] || [];
         
-        // Update main image
         const mainImg = document.getElementById('mainImg');
-        if (mainImg) mainImg.src = images[0];
+        if (mainImg && images[0]) mainImg.src = images[0];
         
         const footerImg = document.getElementById('footerImg');
-        if (footerImg) footerImg.src = images[0];
+        if (footerImg && images[0]) footerImg.src = images[0];
         
         const mobileImg = document.getElementById('mobileImg');
-        if (mobileImg) mobileImg.src = images[0];
+        if (mobileImg && images[0]) mobileImg.src = images[0];
         
-        // Render exactly 2 thumbnails
         renderThumbs(images);
         
-        // Update color name text
         const colorNameEl = document.getElementById('colorName');
-        if (colorNameEl) colorNameEl.innerText = colorName;
+        if (colorNameEl) colorNameEl.innerText = variantTitle;
+        updateAtcButton();
+    }
+
+    function setActiveSwatch(variantTitle) {
+        document.querySelectorAll('.swatch-node').forEach(function(node) {
+            const isActive = node.dataset.variantName === variantTitle;
+            node.classList.toggle('active', isActive);
+            node.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
+    }
+
+    function selectVariant(variantTitle) {
+        if (!variantAvailability[variantTitle]) return;
+        updateProductUI(variantTitle);
+        setActiveSwatch(variantTitle);
     }
 
     // 3. Thumbnails (Limited to 2)
@@ -1041,16 +1100,34 @@
         });
     }
 
-    // Initial Load
-    updateProductUI('Liquid Blush');
+    document.querySelectorAll('.swatch-node').forEach(function(node) {
+        const variantTitle = node.dataset.variantName;
+        const activate = function() {
+            if (node.dataset.available !== 'true') return;
+            selectVariant(variantTitle);
+        };
+        node.addEventListener('click', activate);
+        node.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                activate();
+            }
+        });
+    });
 
-    // Handle Swatch Clicks (Manual injection for now)
-    const swatchList = document.querySelector('.swatch-list');
-    swatchList.innerHTML = `
-        <div class="swatch-node active" style="background: #c83233;" onclick="updateProductUI('Liquid Blush'); this.parentElement.querySelectorAll('.swatch-node').forEach(s=>s.classList.remove('active')); this.classList.add('active');"></div>
-        <div class="swatch-node" style="background: #ff7b94;" onclick="updateProductUI('Soft Liquid Blush'); this.parentElement.querySelectorAll('.swatch-node').forEach(s=>s.classList.remove('active')); this.classList.add('active');"></div>
-        <div class="swatch-node" style="background: #e16951;" onclick="updateProductUI('Petal Nude'); this.parentElement.querySelectorAll('.swatch-node').forEach(s=>s.classList.remove('active')); this.classList.add('active');"></div>
-    `;
+    (function initVariantSelection() {
+        var defaultTitle = {{ product.selected_or_first_available_variant.title | json }};
+        if (!variantAvailability[defaultTitle]) {
+            defaultTitle = Object.keys(variantAvailability).find(function(title) {
+                return variantAvailability[title];
+            });
+        }
+        if (!defaultTitle) {
+            defaultTitle = Object.keys(allVariants)[0];
+        }
+        updateProductUI(defaultTitle);
+        setActiveSwatch(defaultTitle);
+    })();
 
     // 4. Quantity
     function changeQty(v) {
@@ -1069,8 +1146,19 @@
         const qty = parseInt(qtyVal ? qtyVal.innerText : (mQtyVal ? mQtyVal.innerText : 1));
         
         if (!selectedVariantId || selectedVariantId === 0) {
-            alert("Error: No Variant ID found. Please check Shopify Admin.");
+            alert("Please select a shade.");
             return;
+        }
+
+        if (!selectedVariantAvailable) {
+            alert("This shade is currently sold out. Please choose another color.");
+            return;
+        }
+
+        const atcBtn = document.getElementById('atcButton');
+        if (atcBtn) {
+            atcBtn.disabled = true;
+            atcBtn.textContent = 'Adding...';
         }
 
         let formData = {
@@ -1085,25 +1173,27 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(formData)
         })
-        .then(response => response.json())
-        .then(data => {
-            if(data.status && data.status === 'error') {
-                alert('Shopify Error: ' + data.description);
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            if (data.status === 422 || data.status === 'error' || (data.status && Number(data.status) >= 400)) {
+                alert(data.description || data.message || 'Could not add this item to cart.');
+                updateAtcButton();
                 return;
             }
             
-            // Trigger the cart drawer after a short delay
-            setTimeout(() => {
-                if(window.LausheCart) {
+            setTimeout(function() {
+                if (window.LausheCart) {
                     window.LausheCart.open();
                 } else {
                     window.location.href = '/cart';
                 }
+                updateAtcButton();
             }, 300);
         })
-        .catch((error) => {
+        .catch(function(error) {
             console.error('Fetch Error:', error);
             alert('Something went wrong. Please try again.');
+            updateAtcButton();
         });
     }
 
