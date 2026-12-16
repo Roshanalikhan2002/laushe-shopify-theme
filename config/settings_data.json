@@ -3,6 +3,9 @@
     "force_all_sold_out": false,
     "sold_out_button_label": "Sold Out",
     "sold_out_message": "All products are currently sold out. Orders cannot be placed right now.",
-    "announcement_bar_text": "LIMITED TIME 50% OFF — SHOP NOW"
+    "announcement_bar_text": "BUY 1 GET 1 FREE — SHOP NOW",
+    "bogo_enabled": true,
+    "bogo_label": "BUY 1 GET 1 FREE",
+    "bogo_excluded": "ghee,panjiri"
   }
 }

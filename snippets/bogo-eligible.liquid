@@ -1,0 +1,20 @@
+{%- comment -%}
+  Outputs "true" when the Buy 1 Get 1 offer applies to a product, otherwise nothing.
+  Controlled in Theme settings > Buy 1 Get 1 offer. The free item itself comes from the
+  automatic discount in Shopify Admin > Discounts; keep both lists of products the same.
+  Usage:
+    {%- capture is_bogo -%}{%- render 'bogo-eligible', product: product -%}{%- endcapture -%}
+    {% if is_bogo == 'true' %}...{% endif %}
+{%- endcomment -%}
+{%- if settings.bogo_enabled and product != blank -%}
+  {%- assign bogo_ok = true -%}
+  {%- assign bogo_handle = product.handle | downcase -%}
+  {%- assign bogo_words = settings.bogo_excluded | downcase | split: ',' -%}
+  {%- for bogo_word in bogo_words -%}
+    {%- assign bogo_w = bogo_word | strip -%}
+    {%- if bogo_w != blank and bogo_handle contains bogo_w -%}
+      {%- assign bogo_ok = false -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- if bogo_ok -%}true{%- endif -%}
+{%- endif -%}

@@ -1,7 +1,7 @@
 {%- comment -%}
-  50% OFF compare-at helper.
-  - Uses Shopify compare_at when set above price
-  - Otherwise falls back to 2x sale price for discounted products
+  Compare-at (cut) price helper.
+  - Uses the Compare-at price from Shopify Admin when it is above the price
+  - Otherwise no cut price is shown
   - Skin Tint & Liquid Blush: never show a cut/compare price
   Usage:
     {% capture compare_cents %}{% render 'sale-compare-at', product: product %}{% endcapture %}
@@ -13,8 +13,6 @@
 0
 {%- elsif product != blank and product.compare_at_price != blank and product.compare_at_price > product.price -%}
 {{- product.compare_at_price -}}
-{%- elsif product != blank and product.price > 0 -%}
-{{- product.price | times: 2 -}}
 {%- else -%}
 0
 {%- endif -%}

@@ -65,11 +65,12 @@
                         {% capture unit_compare_cents %}{% render 'sale-compare-at-variant', price: item.original_price, compare_at_price: item.variant.compare_at_price, product_handle: item.product.handle %}{% endcapture %}
                         {% assign unit_compare = unit_compare_cents | plus: 0 %}
                         {% assign line_compare = unit_compare | times: item.quantity %}
+                        {% if item.original_line_price > item.final_line_price %}{% assign line_compare = item.original_line_price %}{% endif %}
                         <span style="font-size: 18px; font-weight: 700; color: #007E40; text-align: right;">
                           {% if line_compare > item.final_line_price %}
                             <span style="display:block; font-size:13px; font-weight:500; color:#999; text-decoration:line-through;">{{ line_compare | money }}</span>
                           {% endif %}
-                          {{ item.final_line_price | money }}
+                          {% if item.final_line_price == 0 and item.original_line_price > 0 %}FREE{% else %}{{ item.final_line_price | money }}{% endif %}
                         </span>
                       {% endif %}
                     </div>

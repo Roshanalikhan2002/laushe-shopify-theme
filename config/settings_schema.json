@@ -25,7 +25,32 @@
         "type": "text",
         "id": "announcement_bar_text",
         "label": "Announcement bar text",
-        "default": "LIMITED TIME 50% OFF — SHOP NOW"
+        "default": "BUY 1 GET 1 FREE — SHOP NOW"
+      }
+    ]
+  },
+  {
+    "name": "Buy 1 Get 1 offer",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "bogo_enabled",
+        "label": "Show Buy 1 Get 1 offer",
+        "default": true,
+        "info": "Adds 2 items per Add to Cart. Turn this off whenever the Buy 1 Get 1 discount in Shopify Admin > Discounts is turned off."
+      },
+      {
+        "type": "text",
+        "id": "bogo_label",
+        "label": "Offer label",
+        "default": "BUY 1 GET 1 FREE"
+      },
+      {
+        "type": "text",
+        "id": "bogo_excluded",
+        "label": "Excluded products",
+        "default": "ghee,panjiri",
+        "info": "Comma separated words. A product is excluded when its URL handle contains one of them."
       }
     ]
   }

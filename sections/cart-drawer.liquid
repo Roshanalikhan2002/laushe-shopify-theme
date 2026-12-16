@@ -279,6 +279,13 @@
         else if (cart.discount_codes && cart.discount_codes.length && cart.discount_codes[0].code) {
           discountTitle = cart.discount_codes[0].code;
         }
+        else {
+          cart.items.forEach(function(i) {
+            (i.line_level_discount_allocations || []).forEach(function(a) {
+              if (a.amount > 0 && a.discount_application) discountTitle = a.discount_application.title || discountTitle;
+            });
+          });
+        }
         if (originalRow) originalRow.style.display = 'flex';
         if (originalEl) originalEl.innerText = LausheCart.fmt(cart.original_total_price);
         if (discountRow) discountRow.style.display = 'flex';
@@ -305,29 +312,14 @@
         if (isGift) {
           priceDisplay = '<span style="color: #2d7a4f; font-weight: 800;">FREE GIFT</span>';
         } else {
-          var unitPrice = item.original_price || item.price || 0;
-          var handle = String(item.handle || item.url || '').toLowerCase();
-          var skipSale = handle.indexOf('skin-tint') !== -1 || handle.indexOf('liquid-blush') !== -1;
-          var unitCompare = 0;
-          if (!skipSale) {
-            unitCompare = (item.compare_at_price && item.compare_at_price > unitPrice)
-              ? item.compare_at_price
-              : (unitPrice > 0 ? unitPrice * 2 : 0);
-          }
-          var lineSale = item.final_line_price;
-          var lineCompare = unitCompare * item.quantity;
-          // Prefer Shopify line discount strikethrough when present; else 50% compare-at
-          // Skin Tint / Liquid Blush: never show cut price
-          if (skipSale) {
-            priceDisplay = '<span class="price-is">' + LausheCart.fmt(lineSale) + '</span>';
-          } else if (item.original_line_price > item.final_line_price) {
-            priceDisplay = '<span class="price-was">' + LausheCart.fmt(item.original_line_price) + '</span>' +
-              '<span class="price-is">' + LausheCart.fmt(lineSale) + '</span>';
-          } else if (lineCompare > lineSale) {
-            priceDisplay = '<span class="price-was">' + LausheCart.fmt(lineCompare) + '</span>' +
-              '<span class="price-is">' + LausheCart.fmt(lineSale) + '</span>';
+          // Shopify Admin decides every price here: original vs. final after discounts
+          var lineOriginal = item.original_line_price;
+          var lineFinal = item.final_line_price;
+          if (lineOriginal > lineFinal) {
+            priceDisplay = '<span class="price-was">' + LausheCart.fmt(lineOriginal) + '</span>' +
+              '<span class="price-is">' + (lineFinal === 0 ? 'FREE' : LausheCart.fmt(lineFinal)) + '</span>';
           } else {
-            priceDisplay = '<span class="price-is">' + LausheCart.fmt(lineSale) + '</span>';
+            priceDisplay = '<span class="price-is">' + LausheCart.fmt(lineFinal) + '</span>';
           }
         }
         

@@ -150,8 +150,8 @@
   }
   .laushe-collection-page .sale-badge {
     position: absolute;
-    top: 14px;
-    right: 14px;
+    bottom: 14px;
+    left: 14px;
     background: #007E40;
     color: #fff;
     font-family: 'Poppins', sans-serif;
@@ -410,6 +410,7 @@
         var atcText = btn.querySelector('.atc-text');
         var atcLoading = btn.querySelector('.atc-loading');
         var variantId = form.querySelector('input[name="id"]').value;
+        var atcQty = parseInt(form.querySelector('input[name="quantity"]').value, 10) || 1;
 
         if (!variantId) {
           alert('Please select a valid product variant.');
@@ -424,7 +425,7 @@
         fetch('/cart/add.js', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: parseInt(variantId), quantity: 1 })
+          body: JSON.stringify({ id: parseInt(variantId), quantity: atcQty })
         })
         .then(function(res) {
           if (!res.ok) throw new Error('Cart add failed');

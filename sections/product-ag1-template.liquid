@@ -86,9 +86,16 @@
             {% endif %}
           </div>
           
+          {%- capture is_bogo -%}{%- render 'bogo-eligible', product: product -%}{%- endcapture -%}
+          {% if is_bogo == 'true' %}
+            <div class="laushe-bogo-box" style="margin: 0 0 22px; padding: 14px 18px; border: 2px dashed #007E40; border-radius: 12px; background: #f0f7f3; color: #007E40; font-family: 'Poppins', sans-serif; font-size: 14px; line-height: 1.5;">
+              <strong style="display: block; font-size: 16px;">{{ settings.bogo_label | default: 'BUY 1 GET 1 FREE' | escape }}</strong>
+              Add 2 to your cart and pay for 1. The discount is applied automatically.
+            </div>
+          {% endif %}
           <form method="post" action="/cart/add" id="AG1ProductForm" class="laushe-atc-form-v3">
             <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}" id="SelectedVariantId">
-            <input type="hidden" name="quantity" value="1">
+            <input type="hidden" name="quantity" value="{% if is_bogo == 'true' %}2{% else %}1{% endif %}">
 
             <!-- 1. SERVING SELECTION (If variant "Size" exists) -->
             {%- assign serving_option = product.options_with_values | where: 'name', 'Size' | first -%}
@@ -457,11 +464,11 @@
     if (variant) {
       window.lausheSelectedVariantId = variant.id;
       syncVariantInput();
-      // Always show Shopify admin variant price + compare-at (50% OFF display)
+      // Always show Shopify admin variant price + compare-at (cut price only when set in Admin)
       const priceInPaise = variant.price;
       const compareAt = (variant.compare_at_price && variant.compare_at_price > priceInPaise)
         ? variant.compare_at_price
-        : (priceInPaise > 0 ? priceInPaise * 2 : 0);
+        : 0;
       const shopifyPriceText = 'Rs. ' + (priceInPaise / 100).toLocaleString('en-PK');
       const compareText = compareAt > priceInPaise
         ? 'Rs. ' + (compareAt / 100).toLocaleString('en-PK')
@@ -595,7 +602,7 @@
             { id: parseInt(giftId), quantity: 1, properties: { '_is_gift': 'true' } }
           ];
         } else {
-          itemsToAdd = [{ id: parseInt(variantId), quantity: 1 }];
+          itemsToAdd = [{ id: parseInt(variantId), quantity: {% if is_bogo == 'true' %}2{% else %}1{% endif %} }];
         }
 
         fetch('/cart/add.js', {

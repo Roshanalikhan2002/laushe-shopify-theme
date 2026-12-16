@@ -9,8 +9,6 @@
 0
 {%- elsif compare_at_price != blank and compare_at_price > price -%}
 {{- compare_at_price -}}
-{%- elsif price > 0 -%}
-{{- price | times: 2 -}}
 {%- else -%}
 0
 {%- endif -%}

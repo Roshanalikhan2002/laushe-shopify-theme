@@ -100,9 +100,8 @@
                       or product.handle == 'liquid-blush' %}
                       <span class="card-badge card-badge--tag">BESTSELLER</span>
                     {% endif %}
-                    {% unless product.handle contains 'skin-tint' or product.handle contains 'liquid-blush' %}
-                      <span class="card-badge card-badge--sale">50% OFF</span>
-                    {% endunless %}
+                    {%- capture offer_badge -%}{%- render 'offer-badge-text', product: product -%}{%- endcapture -%}
+                    {% if offer_badge != blank %}<span class="card-badge card-badge--sale">{{ offer_badge }}</span>{% endif %}
                     <a href="{{ product.url }}" class="card-img-link" aria-label="{{ display_title | escape }}">
                       {% if display_img != blank %}
                         <img src="{{ display_img }}" alt="{{ display_title | escape }}" class="card-img" loading="lazy" width="600" height="600">
@@ -160,9 +159,8 @@
           <div class="catalog-item" data-tags="{{ product_tags_string }}" {{ override_block.shopify_attributes }}>
             <article class="catalog-card blume-card">
               <div class="card-media">
-                {% unless product.handle contains 'skin-tint' or product.handle contains 'liquid-blush' %}
-                  <span class="card-badge card-badge--sale">50% OFF</span>
-                {% endunless %}
+                {%- capture offer_badge -%}{%- render 'offer-badge-text', product: product -%}{%- endcapture -%}
+                {% if offer_badge != blank %}<span class="card-badge card-badge--sale">{{ offer_badge }}</span>{% endif %}
                 <a href="{{ product.url }}" class="card-img-link" aria-label="{{ display_title | escape }}">
                   {% if display_img != blank %}
                     <img src="{{ display_img }}" alt="{{ display_title | escape }}" class="card-img" loading="lazy" width="600" height="600">
@@ -296,8 +294,9 @@
     color: #000000;
   }
   #section-{{ section.id }} .card-badge--sale {
-    right: 14px;
-    left: auto;
+    top: auto;
+    bottom: 14px;
+    left: 14px;
     background: #007E40;
     color: #ffffff;
   }
@@ -421,7 +420,7 @@
     #section-{{ section.id }} .card-img-link { padding: 0; }
     #section-{{ section.id }} .card-badge { top: 10px; font-size: 10px; padding: 5px 10px; }
     #section-{{ section.id }} .card-badge--tag { left: 10px; }
-    #section-{{ section.id }} .card-badge--sale { right: 10px; }
+    #section-{{ section.id }} .card-badge--sale { top: auto; bottom: 10px; left: 10px; }
     #section-{{ section.id }} .card-title { min-height: 40px; font-size: 17px; }
   }
 </style>

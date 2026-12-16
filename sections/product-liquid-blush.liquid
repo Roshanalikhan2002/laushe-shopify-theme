@@ -757,6 +757,13 @@
             <div class="prod-price">
                 <span class="price-is">{{ product.price | default: 99500 | money }}</span>
             </div>
+            {%- capture is_bogo -%}{%- render 'bogo-eligible', product: product -%}{%- endcapture -%}
+            {% if is_bogo == 'true' %}
+              <div class="laushe-bogo-box" style="margin: 0 0 22px; padding: 14px 18px; border: 2px dashed #007E40; border-radius: 12px; background: #f0f7f3; color: #007E40; font-family: 'Poppins', sans-serif; font-size: 14px; line-height: 1.5;">
+                <strong style="display: block; font-size: 16px;">{{ settings.bogo_label | default: 'BUY 1 GET 1 FREE' | escape }}</strong>
+                Add 2 to your cart and pay for 1. The discount is applied automatically.
+              </div>
+            {% endif %}
 
             <div class="prod-badges">
                 <div class="badge-node">
@@ -818,7 +825,7 @@
                 {% unless settings.force_all_sold_out %}
                 <div class="m-qty">
                     <button onclick="changeQty(-1)">−</button>
-                    <span id="qtyVal">1</span>
+                    <span id="qtyVal">{% if is_bogo == 'true' %}2{% else %}1{% endif %}</span>
                     <button onclick="changeQty(1)">+</button>
                 </div>
                 <button id="atcButton" class="m-atc" type="button" onclick="addToCart()">Add to cart <span style="font-size: 18px;">→</span></button>

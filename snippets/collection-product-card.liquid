@@ -37,9 +37,8 @@
     {% if show_bestseller %}
       <span class="best-seller-badge">BESTSELLER</span>
     {% endif %}
-    {% unless product.handle contains 'skin-tint' or product.handle contains 'liquid-blush' %}
-      <span class="sale-badge">50% OFF</span>
-    {% endunless %}
+    {%- capture offer_badge -%}{%- render 'offer-badge-text', product: product -%}{%- endcapture -%}
+    {% if offer_badge != blank %}<span class="sale-badge">{{ offer_badge }}</span>{% endif %}
     <a href="{{ product.url }}" aria-label="{{ product.title | escape }}">
       {% if product.featured_image %}
         <img
@@ -66,9 +65,10 @@
       <span class="product-price">{{ product.price | money }}</span>
     </div>
 
+    {%- capture is_bogo -%}{%- render 'bogo-eligible', product: product -%}{%- endcapture -%}
     <form method="post" action="/cart/add" class="laushe-collection-atc">
       <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
-      <input type="hidden" name="quantity" value="1">
+      <input type="hidden" name="quantity" value="{% if is_bogo == 'true' %}2{% else %}1{% endif %}">
       {% if settings.force_all_sold_out %}
         <button type="button" class="btn-add" disabled aria-disabled="true">
           <span class="atc-text">{{ settings.sold_out_button_label | default: 'Sold Out' }}</span>

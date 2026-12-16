@@ -1,0 +1,10 @@
+{%- comment -%}
+  Badge text for a product: the Buy 1 Get 1 label when eligible, otherwise the real
+  "X% OFF" worked out from Price and Compare-at price in Shopify Admin, otherwise nothing.
+{%- endcomment -%}
+{%- capture is_bogo -%}{%- render 'bogo-eligible', product: product -%}{%- endcapture -%}
+{%- if is_bogo == 'true' -%}
+{{- settings.bogo_label | default: 'BUY 1 GET 1 FREE' | escape -}}
+{%- elsif product.compare_at_price > product.price -%}
+{{- product.compare_at_price | minus: product.price | times: 100 | divided_by: product.compare_at_price -}}% OFF
+{%- endif -%}
