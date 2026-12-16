@@ -1,0 +1,65 @@
+{%- comment -%}
+  Buy 1 Get 1: lets the customer choose the free item on a product page.
+  Lists every in-stock product that the offer covers (see bogo-eligible), one tile per variant.
+  The free price itself comes from the automatic discount in Shopify Admin.
+  Accepts: product
+{%- endcomment -%}
+{%- assign current = product -%}
+{%- assign gift_count = 0 -%}
+<div class="laushe-gift" role="radiogroup" aria-label="Choose your free product">
+  <strong class="laushe-gift__title">{{ settings.bogo_label | default: 'BUY 1 GET 1 FREE' | escape }}</strong>
+  <p class="laushe-gift__text">Choose your free product:</p>
+  <div class="laushe-gift__list">
+    {%- for pass in (1..2) -%}
+      {%- for p in collections.all.products limit: 50 -%}
+        {%- if pass == 1 and p.id != current.id -%}{%- continue -%}{%- endif -%}
+        {%- if pass == 2 and p.id == current.id -%}{%- continue -%}{%- endif -%}
+        {%- capture gift_ok -%}{%- render 'bogo-eligible', product: p -%}{%- endcapture -%}
+        {%- if gift_ok != 'true' or p.available == false -%}{%- continue -%}{%- endif -%}
+        {%- for v in p.variants -%}
+          {%- unless v.available -%}{%- continue -%}{%- endunless -%}
+          {%- assign gift_count = gift_count | plus: 1 -%}
+          {%- assign gift_img = v.image | default: p.featured_image -%}
+          <label class="laushe-gift__item">
+            <input type="radio" name="laushe_gift" value="{{ v.id }}"{% if gift_count == 1 %} checked{% endif %}>
+            <span class="laushe-gift__card">
+              {%- if gift_img -%}
+                <img src="{{ gift_img | image_url: width: 200 }}" alt="" width="100" height="100" loading="lazy">
+              {%- endif -%}
+              <span class="laushe-gift__name">{{ p.title | escape }}{% unless p.has_only_default_variant %} – {{ v.title | escape }}{% endunless %}</span>
+              <span class="laushe-gift__free">FREE</span>
+            </span>
+          </label>
+        {%- endfor -%}
+      {%- endfor -%}
+    {%- endfor -%}
+  </div>
+</div>
+
+<style>
+  .laushe-gift { margin: 0 0 22px; padding: 16px; border: 2px dashed #007E40; border-radius: 12px; background: #f0f7f3; color: #007E40; font-family: 'Poppins', sans-serif; text-align: left; }
+  .laushe-gift__title { display: block; font-size: 16px; font-weight: 800; }
+  .laushe-gift__text { margin: 2px 0 12px; font-size: 14px; font-weight: 600; color: #333; }
+  .laushe-gift__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-height: 330px; overflow-y: auto; padding: 3px; }
+  .laushe-gift__item { position: relative; display: block; margin: 0; cursor: pointer; }
+  .laushe-gift__item input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .laushe-gift__card { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; box-sizing: border-box; padding: 8px; border: 2px solid #dfe8e2; border-radius: 10px; background: #fff; text-align: center; }
+  .laushe-gift__card img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; display: block; }
+  .laushe-gift__name { font-size: 12px; font-weight: 600; line-height: 1.3; color: #1a1a1a; overflow-wrap: anywhere; }
+  .laushe-gift__free { margin-top: auto; font-size: 12px; font-weight: 800; color: #007E40; }
+  .laushe-gift__item input:checked + .laushe-gift__card { border-color: #007E40; box-shadow: 0 0 0 1px #007E40; }
+  .laushe-gift__item input:checked + .laushe-gift__card .laushe-gift__free::before { content: '\2713\00a0'; }
+  .laushe-gift__item input:focus-visible + .laushe-gift__card { outline: 3px solid #ffcc33; outline-offset: 1px; }
+  @media (max-width: 480px) { .laushe-gift__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+
+<script>
+  // Cart lines for a product page: the bought item plus the chosen free item
+  window.lausheBogoItems = function (variantId, qty) {
+    var id = parseInt(variantId, 10);
+    var chosen = document.querySelector('input[name="laushe_gift"]:checked');
+    var giftId = chosen ? parseInt(chosen.value, 10) : id;
+    if (giftId === id) return [{ id: id, quantity: qty * 2 }];
+    return [{ id: id, quantity: qty }, { id: giftId, quantity: qty }];
+  };
+</script>

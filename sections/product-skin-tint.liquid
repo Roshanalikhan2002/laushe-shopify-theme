@@ -746,10 +746,7 @@
             </div>
             {%- capture is_bogo -%}{%- render 'bogo-eligible', product: product -%}{%- endcapture -%}
             {% if is_bogo == 'true' %}
-              <div class="laushe-bogo-box" style="margin: 0 0 22px; padding: 14px 18px; border: 2px dashed #007E40; border-radius: 12px; background: #f0f7f3; color: #007E40; font-family: 'Poppins', sans-serif; font-size: 14px; line-height: 1.5;">
-                <strong style="display: block; font-size: 16px;">{{ settings.bogo_label | default: 'BUY 1 GET 1 FREE' | escape }}</strong>
-                Add 2 to your cart and pay for 1. The discount is applied automatically.
-              </div>
+              {% render 'bogo-gift-picker', product: product %}
             {% endif %}
 
             <div class="prod-badges">
@@ -803,7 +800,7 @@
                 {% unless settings.force_all_sold_out %}
                 <div class="m-qty">
                     <button onclick="changeQty(-1)">−</button>
-                    <span id="qtyVal">{% if is_bogo == 'true' %}2{% else %}1{% endif %}</span>
+                    <span id="qtyVal">1</span>
                     <button onclick="changeQty(1)">+</button>
                 </div>
                 <button class="m-atc" onclick="addToCart()">Add to cart <span style="font-size: 18px;">→</span></button>
@@ -1087,10 +1084,7 @@
         }
 
         let formData = {
-            'items': [{
-                'id': parseInt(selectedVariantId),
-                'quantity': qty
-            }]
+            'items': window.lausheBogoItems ? window.lausheBogoItems(selectedVariantId, qty) : [{ 'id': parseInt(selectedVariantId), 'quantity': qty }]
         };
 
         fetch('/cart/add.js', {
@@ -1100,8 +1094,8 @@
         })
         .then(response => response.json())
         .then(data => {
-            if(data.status && data.status === 'error') {
-                alert('Shopify Error: ' + data.description);
+            if (data.status && (data.status === 'error' || Number(data.status) >= 400)) {
+                alert(data.description || data.message || 'Could not add this item to cart.');
                 return;
             }
             
