@@ -1,59 +1,98 @@
 {%- comment -%}
-  Buy 1 Get 1: lets the customer choose the free item on a product page.
-  Lists every in-stock product that the offer covers (see bogo-eligible), one tile per variant.
+  Buy 1 Get 1 box: the customer chooses the free item on a product page.
+  One row per in-stock product that the offer covers (see bogo-eligible); products with
+  shades get a dropdown in their row. The current product is last and selected by default.
   The free price itself comes from the automatic discount in Shopify Admin.
   Accepts: product
 {%- endcomment -%}
 {%- assign current = product -%}
-{%- assign gift_count = 0 -%}
-<div class="laushe-gift" role="radiogroup" aria-label="Choose your free product">
-  <strong class="laushe-gift__title">{{ settings.bogo_label | default: 'BUY 1 GET 1 FREE' | escape }}</strong>
-  <p class="laushe-gift__text">Choose your free product:</p>
-  <div class="laushe-gift__list">
+<div class="laushe-bogo-badge">
+  <ion-icon name="flash-outline"></ion-icon>
+  <span>{{ settings.bogo_label | default: 'BUY 1 GET 1 FREE' | escape }} OFFER</span>
+</div>
+
+<div class="laushe-bogo">
+  <div class="laushe-bogo__head">
+    <span class="laushe-bogo__dot" aria-hidden="true"></span>
+    <span class="laushe-bogo__title">Buy 1 Get 1 FREE Offer</span>
+    <span class="laushe-bogo__price">{{ current.selected_or_first_available_variant.price | money }}</span>
+  </div>
+
+  <div class="laushe-bogo__choose"><ion-icon name="gift-outline"></ion-icon><span>Choose your free item</span></div>
+
+  <div class="laushe-bogo__rows" role="radiogroup" aria-label="Choose your free item">
     {%- for pass in (1..2) -%}
       {%- for p in collections.all.products limit: 50 -%}
-        {%- if pass == 1 and p.id != current.id -%}{%- continue -%}{%- endif -%}
-        {%- if pass == 2 and p.id == current.id -%}{%- continue -%}{%- endif -%}
+        {%- if pass == 1 and p.id == current.id -%}{%- continue -%}{%- endif -%}
+        {%- if pass == 2 and p.id != current.id -%}{%- continue -%}{%- endif -%}
         {%- capture gift_ok -%}{%- render 'bogo-eligible', product: p -%}{%- endcapture -%}
         {%- if gift_ok != 'true' or p.available == false -%}{%- continue -%}{%- endif -%}
-        {%- for v in p.variants -%}
-          {%- unless v.available -%}{%- continue -%}{%- endunless -%}
-          {%- assign gift_count = gift_count | plus: 1 -%}
-          {%- assign gift_img = v.image | default: p.featured_image -%}
-          <label class="laushe-gift__item">
-            <input type="radio" name="laushe_gift" value="{{ v.id }}"{% if gift_count == 1 %} checked{% endif %}>
-            <span class="laushe-gift__card">
-              {%- if gift_img -%}
-                <img src="{{ gift_img | image_url: width: 200 }}" alt="" width="100" height="100" loading="lazy">
-              {%- endif -%}
-              <span class="laushe-gift__name">{{ p.title | escape }}{% unless p.has_only_default_variant %} – {{ v.title | escape }}{% endunless %}</span>
-              <span class="laushe-gift__free">FREE</span>
+        {%- assign gift_v = p.selected_or_first_available_variant -%}
+        <label class="laushe-bogo__item">
+          <input type="radio" name="laushe_gift" value="{{ gift_v.id }}"{% if p.id == current.id %} checked{% endif %}>
+          <span class="laushe-bogo__row">
+            <span class="laushe-bogo__radio" aria-hidden="true"></span>
+            {%- if p.featured_image -%}
+              <img src="{{ p.featured_image | image_url: width: 100, height: 100, crop: 'center' }}" alt="" width="45" height="45" loading="lazy">
+            {%- endif -%}
+            <span class="laushe-bogo__info">
+              <span class="laushe-bogo__name">{{ p.title | escape }}{% if p.id == current.id %} (Another one){% endif %}</span>
+              <span class="laushe-bogo__prices"><s>{{ gift_v.price | money }}</s> <b>FREE</b></span>
             </span>
-          </label>
-        {%- endfor -%}
+            {%- unless p.has_only_default_variant -%}
+              <select class="laushe-bogo__shade" aria-label="{{ p.title | escape }} option" onchange="lausheBogoShade(this)">
+                {%- for v in p.variants -%}
+                  {%- if v.available -%}<option value="{{ v.id }}"{% if v.id == gift_v.id %} selected{% endif %}>{{ v.title | escape }}</option>{%- endif -%}
+                {%- endfor -%}
+              </select>
+            {%- endunless -%}
+          </span>
+        </label>
       {%- endfor -%}
     {%- endfor -%}
   </div>
 </div>
 
 <style>
-  .laushe-gift { margin: 0 0 22px; padding: 16px; border: 2px dashed #007E40; border-radius: 12px; background: #f0f7f3; color: #007E40; font-family: 'Poppins', sans-serif; text-align: left; }
-  .laushe-gift__title { display: block; font-size: 16px; font-weight: 800; }
-  .laushe-gift__text { margin: 2px 0 12px; font-size: 14px; font-weight: 600; color: #333; }
-  .laushe-gift__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-height: 330px; overflow-y: auto; padding: 3px; }
-  .laushe-gift__item { position: relative; display: block; margin: 0; cursor: pointer; }
-  .laushe-gift__item input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .laushe-gift__card { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; box-sizing: border-box; padding: 8px; border: 2px solid #dfe8e2; border-radius: 10px; background: #fff; text-align: center; }
-  .laushe-gift__card img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; display: block; }
-  .laushe-gift__name { font-size: 12px; font-weight: 600; line-height: 1.3; color: #1a1a1a; overflow-wrap: anywhere; }
-  .laushe-gift__free { margin-top: auto; font-size: 12px; font-weight: 800; color: #007E40; }
-  .laushe-gift__item input:checked + .laushe-gift__card { border-color: #007E40; box-shadow: 0 0 0 1px #007E40; }
-  .laushe-gift__item input:checked + .laushe-gift__card .laushe-gift__free::before { content: '\2713\00a0'; }
-  .laushe-gift__item input:focus-visible + .laushe-gift__card { outline: 3px solid #ffcc33; outline-offset: 1px; }
-  @media (max-width: 480px) { .laushe-gift__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .laushe-bogo-badge { display: flex; align-items: center; gap: 8px; width: fit-content; margin: 0 0 20px; padding: 10px 18px; border-radius: 50px; background: #e67e22; color: #fff; font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 800; animation: laushe-bogo-pulse 2s infinite; }
+  .laushe-bogo-badge span { color: #fff; }
+  @keyframes laushe-bogo-pulse { 0%, 100% { transform: scale(1); box-shadow: 0 4px 15px rgba(230,126,34,0.3); } 50% { transform: scale(1.02); box-shadow: 0 6px 20px rgba(230,126,34,0.5); } }
+  @media (prefers-reduced-motion: reduce) { .laushe-bogo-badge { animation: none; } }
+  .laushe-bogo { margin: 0 0 25px; padding: 22px 20px; border: 1px solid #007E40; border-radius: 12px; background: #f9fdf9; font-family: 'Poppins', sans-serif; text-align: left; }
+  .laushe-bogo__head { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 800; color: #007E40; }
+  .laushe-bogo__title { flex: 1; color: #007E40; }
+  .laushe-bogo__price { color: #1a1a1a; white-space: nowrap; }
+  .laushe-bogo__dot, .laushe-bogo__radio { display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; border: 2px solid #bbb; border-radius: 50%; }
+  .laushe-bogo__dot { width: 22px; height: 22px; border-color: #007E40; }
+  .laushe-bogo__radio { width: 18px; height: 18px; }
+  .laushe-bogo__dot::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: #007E40; }
+  .laushe-bogo__choose { display: flex; align-items: center; gap: 8px; margin: 18px 0 14px; padding-top: 18px; border-top: 1px solid #e3ebe6; font-size: 14px; font-weight: 700; color: #333; }
+  .laushe-bogo__rows { display: flex; flex-direction: column; gap: 10px; }
+  .laushe-bogo__item { position: relative; display: block; margin: 0; cursor: pointer; }
+  .laushe-bogo__item input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .laushe-bogo__row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #dfe8e2; border-radius: 8px; background: #fff; transition: border-color 0.2s, background 0.2s; }
+  .laushe-bogo__item:hover .laushe-bogo__row { border-color: #007E40; }
+  .laushe-bogo__row img { width: 45px; height: 45px; flex-shrink: 0; object-fit: cover; border-radius: 4px; }
+  .laushe-bogo__info { flex: 1; min-width: 0; }
+  .laushe-bogo__name { display: block; font-size: 14px; font-weight: 700; line-height: 1.3; color: #1a1a1a; }
+  .laushe-bogo__prices { display: block; margin-top: 2px; font-size: 12px; }
+  .laushe-bogo__prices s { color: #777; }
+  .laushe-bogo__prices b { margin-left: 4px; font-weight: 800; color: #007E40; }
+  .laushe-bogo__shade { max-width: 110px; padding: 6px; border: 1px solid #cfdcd4; border-radius: 6px; background: #fff; color: #1a1a1a; font-size: 12px; }
+  .laushe-bogo__item input:checked + .laushe-bogo__row { border-color: #007E40; background: #f0f7f3; }
+  .laushe-bogo__item input:checked + .laushe-bogo__row .laushe-bogo__radio { border-color: #007E40; }
+  .laushe-bogo__item input:checked + .laushe-bogo__row .laushe-bogo__radio::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #007E40; }
+  .laushe-bogo__item input:focus-visible + .laushe-bogo__row { outline: 3px solid #ffcc33; outline-offset: 1px; }
 </style>
 
 <script>
+  // Choosing a shade also selects that row
+  window.lausheBogoShade = function (select) {
+    var radio = select.closest('.laushe-bogo__item').querySelector('input[name="laushe_gift"]');
+    radio.value = select.value;
+    radio.checked = true;
+  };
+
   // Cart lines for a product page: the bought item plus the chosen free item
   window.lausheBogoItems = function (variantId, qty) {
     var id = parseInt(variantId, 10);
